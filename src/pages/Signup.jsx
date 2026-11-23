@@ -120,6 +120,13 @@ const handleSubmit = async (event) => {
   // ---------------------------------------
   // 2. Prepare signup payload
   // ---------------------------------------
+
+  const referral = JSON.parse(
+  localStorage.getItem("quantahire_referral") || "null"
+);
+
+
+
   const payload = {
     full_name: form.full_name.trim(),
     username: form.username.trim(),
@@ -128,6 +135,8 @@ const handleSubmit = async (event) => {
     role: form.role,
     password: form.password,
     password_confirm: form.password_confirm,
+    referral_code: referral?.partner || null,
+    referral_campaign: referral?.campaign || null,
 
     ...(form.role === "employer" && {
       company_name: form.company_name.trim(),

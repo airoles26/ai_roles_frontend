@@ -54,9 +54,13 @@ import SavedJobs from "./pages/worker/SavedJobs";
 import AutoApply from "./pages/worker/AutoApply";
 import Settings from "./pages/worker/Settings";
 
+// referral component
+import ReferralTracker from "./components/ReferralTracker";
+
 export default function App() {
   return (
     <BrowserRouter>
+    <ReferralTracker />
       <Routes>
 
         {/* =========================================
