@@ -23,7 +23,11 @@ export default function RequireAuth({
     let active = true;
 
     const verify = async () => {
-      setState({ loading: true, user: null, error: "" });
+      setState({
+        loading: true,
+        user: null,
+        error: "",
+      });
 
       const token =
         localStorage.getItem("access") ||
@@ -31,7 +35,11 @@ export default function RequireAuth({
 
       if (!token) {
         if (active) {
-          setState({ loading: false, user: null, error: "" });
+          setState({
+            loading: false,
+            user: null,
+            error: "",
+          });
         }
         return;
       }
@@ -52,7 +60,12 @@ export default function RequireAuth({
         if ([401, 403].includes(error.response?.status)) {
           localStorage.removeItem("access");
           sessionStorage.removeItem("access");
-          setState({ loading: false, user: null, error: "" });
+
+          setState({
+            loading: false,
+            user: null,
+            error: "",
+          });
         } else {
           setState({
             loading: false,
@@ -71,6 +84,7 @@ export default function RequireAuth({
   }, []);
 
   const isAuthenticated = Boolean(state.user);
+
   const isAllowed =
     !allowedRoles.length ||
     allowedRoles.includes(state.user?.role);
@@ -86,12 +100,18 @@ export default function RequireAuth({
       icon: "info",
       title: "Sign in to continue",
       text: "Create an account or sign in to unlock this feature on Quantahire.",
-      showCancelButton: true,
+
+      // Only show the Sign In button
+      showConfirmButton: true,
+      showCancelButton: false,
+      showCloseButton: false,
+
+      // Prevent dismissing the alert
+      allowOutsideClick: false,
+      allowEscapeKey: false,
+
       confirmButtonText: "Sign In",
-      cancelButtonText: "Continue Browsing",
-      confirmButtonColor: "#2563EB",
-      cancelButtonColor: "#64748B",
-      reverseButtons: true,
+      confirmButtonColor: "#5145E5",
     }).then((result) => {
       if (cancelled) return;
 
@@ -102,13 +122,12 @@ export default function RequireAuth({
             from: location.pathname + location.search,
           },
         });
-      } else {
-        navigate("/jobs", { replace: true });
       }
     });
 
     return () => {
       cancelled = true;
+      shownAlert.current = false;
       Swal.close();
     };
   }, [
@@ -123,7 +142,7 @@ export default function RequireAuth({
   if (state.loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+        <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
       </div>
     );
   }
@@ -132,9 +151,10 @@ export default function RequireAuth({
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4">
         <p>{state.error}</p>
+
         <button
           onClick={() => window.location.reload()}
-          className="rounded-lg bg-blue-600 px-5 py-2 text-white"
+          className="rounded-lg bg-indigo-600 px-5 py-2 text-white"
         >
           Try Again
         </button>
@@ -149,9 +169,9 @@ export default function RequireAuth({
   if (!isAllowed) {
     const destination =
       state.user.role === "employer"
-        ? "/employer/dashboard"
+        ? "/company/dashboard"
         : state.user.role === "job_seeker"
-        ? "/jobseeker/dashboard"
+        ? "/worker/dashboard"
         : "/jobs";
 
     return <Navigate to={destination} replace />;
