@@ -103,7 +103,7 @@ export default function RequireAuth({
           },
         });
       } else {
-        navigate("/home", { replace: true });
+        navigate("/jobs", { replace: true });
       }
     });
 
@@ -152,7 +152,7 @@ export default function RequireAuth({
         ? "/employer/dashboard"
         : state.user.role === "job_seeker"
         ? "/jobseeker/dashboard"
-        : "/home";
+        : "/jobs";
 
     return <Navigate to={destination} replace />;
   }
