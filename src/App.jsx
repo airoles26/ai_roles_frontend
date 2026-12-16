@@ -53,6 +53,7 @@ import FindJobDetails from "./pages/worker/FindJobDetails";
 import SavedJobs from "./pages/worker/SavedJobs";
 import AutoApply from "./pages/worker/AutoApply";
 import Settings from "./pages/worker/Settings";
+import CompanyJobs from "./pages/worker/CompanyJobs";
 
 // referral component
 import ReferralTracker from "./components/ReferralTracker";
@@ -268,6 +269,13 @@ export default function App() {
               path="settings"
               element={<Settings />}
             />
+
+            <Route
+              path="jobs/company/:slug"
+              element={<CompanyJobs />}
+            />
+
+
           </Route>
         </Route>
 
