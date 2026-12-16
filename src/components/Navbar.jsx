@@ -14,7 +14,7 @@ const NAV_LINKS = [
   { label: "Enterprise sourcing", to: "/enterprise" },
   { label: "Pricing", to: "/#pricing" },
   { label: "About Us", to: "/about" },
-  { label: "How QAOA works", to: "/#how-it-works" },
+  // { label: "How QAOA works", to: "/#how-it-works" },
 ];
 
 /** Quantum "Q" mark: an orbit ring with a qubit dot, indigo to neon teal. */
