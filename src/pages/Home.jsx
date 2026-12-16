@@ -187,10 +187,10 @@ function MatchRunPreview() {
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="text-xs font-semibold text-slate-400">Example match run</p>
-          <p className={`${DISPLAY_FONT} mt-1 text-lg font-bold`}>Your best 3 roles out of 5</p>
+          <p className={`${DISPLAY_FONT} mt-1 whitespace-nowrap text-sm sm:text-lg font-bold`}>Your best 3 roles out of 5</p>
         </div>
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition-colors duration-500 ${
+          className={`inline-flex items-center gap-1.5 mt-4 rounded-full px-3 py-1 text-xs font-bold transition-colors duration-500 ${
             done ? "bg-[#14E0C8]/15 text-[#14E0C8]" : "bg-white/10 text-slate-300"
           }`}
           aria-live="polite"
