@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import DOMPurify from "dompurify";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, BriefcaseBusiness, Building2,
@@ -58,9 +59,64 @@ function SidebarLine({ icon: Icon, label, value }) {
   );
 }
 function Description({ value }) {
-  if (!value) return <p className="text-slate-500">No detailed description is available for this job yet.</p>;
-  return <div className="space-y-4 whitespace-pre-line break-words text-[15px] leading-8 text-slate-600">{String(value).split(/\n\s*\n/).filter(Boolean).map((part, index) => <p key={index}>{part.trim()}</p>)}</div>;
+  const description = String(value ?? "").trim();
+
+  if (!description) {
+    return (
+      <p className="text-slate-500">
+        No detailed description is available for this job yet.
+      </p>
+    );
+  }
+
+  const isHtml = /<\/?[a-z][a-z0-9]*(?:\s[^<>]*|\s*\/?)>/i.test(description);
+
+  if (!isHtml) {
+    return (
+      <div className="space-y-4 whitespace-pre-line break-words text-[15px] leading-8 text-slate-600">
+        {description.split(/\n\s*\n/).filter(Boolean).map((part, index) => (
+          <p key={index}>{part.trim()}</p>
+        ))}
+      </div>
+    );
+  }
+
+  const sanitizedHtml = DOMPurify.sanitize(description, {
+    ALLOWED_TAGS: [
+      "div", "section", "span", "p", "br", "hr",
+      "h1", "h2", "h3", "h4", "h5", "h6",
+      "ul", "ol", "li", "strong", "b", "em", "i", "u",
+      "a", "blockquote", "pre", "code",
+      "table", "thead", "tbody", "tr", "th", "td",
+    ],
+    ALLOWED_ATTR: ["href", "title", "colspan", "rowspan", "start"],
+    ALLOW_DATA_ATTR: false,
+  });
+
+  return (
+    <div
+      className="
+        max-w-none overflow-x-auto break-words text-[15px] leading-8 text-slate-600
+        [&_h1]:mb-4 [&_h1]:mt-8 [&_h1]:text-2xl [&_h1]:font-extrabold [&_h1]:text-[#18124A]
+        [&_h2]:mb-3 [&_h2]:mt-7 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-[#18124A]
+        [&_h3]:mb-3 [&_h3]:mt-6 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-[#18124A]
+        [&_h4]:mt-4 [&_h4]:font-bold [&_h5]:font-bold [&_h6]:font-bold
+        [&_p]:mb-4
+        [&_ul]:mb-5 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-6
+        [&_ol]:mb-5 [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-6
+        [&_li]:pl-1 [&_li_p]:mb-1
+        [&_strong]:font-bold [&_strong]:text-[#18124A]
+        [&_b]:font-bold [&_a]:break-all [&_a]:font-semibold [&_a]:text-[#5145E5] [&_a]:underline
+        [&_blockquote]:border-l-4 [&_blockquote]:border-indigo-200 [&_blockquote]:pl-4
+        [&_hr]:my-6 [&_table]:w-full [&_table]:border-collapse
+        [&_td]:border [&_td]:p-2 [&_th]:border [&_th]:p-2
+        [&_pre]:overflow-x-auto [&_pre]:whitespace-pre-wrap
+      "
+      dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
+    />
+  );
 }
+
 function LoadingState() {
   return <div className="min-h-screen bg-[#F8F9FE]"><div className="mx-auto max-w-7xl animate-pulse px-4 py-10 sm:px-6 lg:px-8"><div className="mb-7 h-4 w-32 rounded bg-indigo-100"/><div className="h-64 rounded-[28px] bg-indigo-100"/><div className="mt-8 grid gap-7 lg:grid-cols-[minmax(0,1fr)_330px]"><div className="space-y-5"><div className="grid grid-cols-2 gap-3 md:grid-cols-4">{[1,2,3,4].map(i=><div key={i} className="h-32 rounded-2xl bg-indigo-50"/>)}</div><div className="h-96 rounded-3xl bg-indigo-50"/></div><div className="h-80 rounded-3xl bg-indigo-50"/></div></div></div>;
 }
