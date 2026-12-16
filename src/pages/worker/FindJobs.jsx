@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Check,
@@ -14,8 +14,9 @@ import {
   Zap,
 } from "lucide-react";
 
-import Navbar, { DISPLAY_FONT } from "../../components/Navbar";
-import JobCard, { timeAgo } from "../../components/JobCard";
+import { DISPLAY_FONT } from "../../components/Navbar";
+import { timeAgo } from "../../components/JobCard";
+import WorkerJobCard from "../../components/worker/WorkerJobCard";
 import CopilotBanner from "../../components/CopilotBanner";
 import api from "../../api/api";
 import { startCheckout } from "../../components/checkout/Checkout";
@@ -89,6 +90,8 @@ export default function FindJobs() {
   const [placeText, setPlaceText] = useState(params.get("location") || "");
   const [salaryDraft, setSalaryDraft] = useState(Number(params.get("salary_min")) || SALARY.min);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [draft, setDraft] = useState(() => new URLSearchParams());
+  const dialogRef = useRef(null);
   const [checkoutBusy, setCheckoutBusy] = useState(null);
   const [checkoutError, setCheckoutError] = useState("");
 
@@ -186,12 +189,61 @@ export default function FindJobs() {
     setParams(next);
   }
 
-  const toggleInList = (key, value) => {
-    const current = readList(params, key);
-    updateParams({ [key]: current.includes(value) ? current.filter((v) => v !== value) : [...current, value] });
+  const openFilters = () => {
+    setDraft(new URLSearchParams(params));
+    setSalaryDraft(Number(params.get("salary_min")) || SALARY.min);
+    setDrawerOpen(true);
   };
 
-  const commitSalary = () => updateParams({ salary_min: salaryDraft > SALARY.min ? salaryDraft : "" });
+  const updateDraft = (changes) => {
+    setDraft((previous) => {
+      const next = new URLSearchParams(previous);
+      Object.entries(changes).forEach(([key, value]) => {
+        if (!value || (Array.isArray(value) && !value.length)) next.delete(key);
+        else next.set(key, Array.isArray(value) ? value.join(",") : String(value));
+      });
+      return next;
+    });
+  };
+
+  const toggleInList = (key, value) => {
+    const current = readList(draft, key);
+    updateDraft({ [key]: current.includes(value) ? current.filter((v) => v !== value) : [...current, value] });
+  };
+
+  const resetDraft = () => {
+    setDraft((previous) => {
+      const next = new URLSearchParams(previous);
+      FILTER_KEYS.filter((key) => !["search", "location"].includes(key)).forEach((key) => next.delete(key));
+      return next;
+    });
+    setSalaryDraft(SALARY.min);
+  };
+
+  const applyFilters = () => {
+    const next = new URLSearchParams(params);
+    FILTER_KEYS.filter((key) => !["search", "location", "salary_min"].includes(key)).forEach((key) => {
+      if (draft.get(key)) next.set(key, draft.get(key));
+      else next.delete(key);
+    });
+    if (salaryDraft > SALARY.min) next.set("salary_min", String(salaryDraft));
+    else next.delete("salary_min");
+    next.delete("page");
+    setParams(next);
+    setDrawerOpen(false);
+  };
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      dialog?.close();
+      document.body.style.overflow = previous;
+    };
+  }, [drawerOpen]);
 
   const clearAll = () => {
     setParams(params.get("ordering") ? { ordering } : {});
@@ -238,8 +290,8 @@ export default function FindJobs() {
   const synced = timeAgo(stats?.last_synced_at);
 
   const panelProps = {
-    params, toggleInList, updateParams, salaryDraft, setSalaryDraft, commitSalary,
-    signedIn, options, activeCount: chips.length, onClear: clearAll,
+    params: draft, toggleInList, updateParams: updateDraft, salaryDraft, setSalaryDraft,
+    signedIn, options, activeCount: buildChips(draft, options).filter((chip) => !["search", "location", "salary_min"].includes(chip.id)).length + Number(salaryDraft > SALARY.min), onClear: resetDraft,
   };
 
   return (
@@ -257,7 +309,7 @@ export default function FindJobs() {
       <main>
         {/* ---------------- HERO + SEARCH ---------------- */}
         <section className="border-b border-slate-200 bg-white">
-          <div className="mx-auto max-w-7xl px-5 pb-10 pt-12 sm:px-6 sm:pt-14 lg:px-8">
+          <div className="mx-auto max-w-[1600px] px-4 py-5 sm:px-6 lg:px-8">
             {(inventory || count > 0) && (
               <p className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-full border border-slate-200 bg-[#F8FAFC] px-3.5 py-1.5 text-xs font-semibold text-slate-600 sm:text-sm">
                 <span className="flex items-center gap-2">
@@ -271,17 +323,16 @@ export default function FindJobs() {
               </p>
             )}
 
-            <h1 className={`${DISPLAY_FONT} mt-5 max-w-3xl text-4xl font-extrabold leading-[1.05] tracking-[-0.03em] sm:text-5xl lg:text-6xl`}>
+            <h1 className={`${DISPLAY_FONT} mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl`}>
               {inventory || count ? `Explore ${(inventory ?? count).toLocaleString()} verified roles` : "Explore verified roles"}
             </h1>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg">
-              Every listing is re-checked against the employer's ATS each day. Add your CV to see
-              your match score on every role, and let QAOA pick your strongest shortlist.
+            <p className="mt-2 text-sm text-slate-600">
+              Discover verified opportunities and find roles that match your skills.
             </p>
 
             <form
               onSubmit={handleSearch}
-              className="mt-8 max-w-4xl rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/[0.04] focus-within:border-[#5145E5]/50"
+              className="mt-4 w-full rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/[0.04] focus-within:border-[#5145E5]/50"
             >
               <div className="flex flex-col md:flex-row md:items-center">
                 <label className="flex min-w-0 flex-[1.3] items-center gap-3 px-4 py-3">
@@ -317,15 +368,8 @@ export default function FindJobs() {
         </section>
 
         {/* ---------------- RESULTS ---------------- */}
-        <section className="mx-auto max-w-7xl px-5 py-10 sm:px-6 lg:px-8">
-          <div className="grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_300px]">
-            {/* Filters (desktop) */}
-            <aside className="hidden lg:block" aria-label="Filters">
-              <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pr-1">
-                <FilterPanel {...panelProps} />
-              </div>
-            </aside>
-
+        <section className="mx-auto max-w-[1600px] px-4 py-5 sm:px-6 lg:px-8">
+          <div className="w-full">
             {/* Feed */}
             <div className="min-w-0">
               <div className="flex flex-wrap items-end justify-between gap-4">
@@ -341,8 +385,8 @@ export default function FindJobs() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setDrawerOpen(true)}
-                    className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold lg:hidden"
+                    onClick={openFilters}
+                    className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold"
                   >
                     <SlidersHorizontal size={16} />
                     Filters
@@ -395,7 +439,7 @@ export default function FindJobs() {
 
               {checkoutError && <p role="alert" className="mt-4 text-sm font-semibold text-red-600">{checkoutError}</p>}
 
-              <div className="mt-6">
+              <div className="mt-4">
                 {error ? (
                   <div className="rounded-2xl border border-red-200 bg-red-50 p-5">
                     <p className="text-sm font-semibold text-red-700">{error}</p>
@@ -425,16 +469,16 @@ export default function FindJobs() {
                   <div className="space-y-4">
                     {jobs.map((job, i) => (
                       <div key={job.id ?? job.slug}>
-                        <JobCard
+                        <WorkerJobCard
                           job={job}
                           onAutoApply={handleAutoApply}
                           autoApplyBusy={checkoutBusy === job.id}
                           subscribed={subscribed}
                         />
-                        {/* Banner sits in the right column on xl; inline after 3rd job below that */}
+                        {/* Inline Copilot banner */}
                         {i === 2 && (
                           <CopilotBanner
-                            className="mt-4 xl:hidden"
+                            className="mt-4"
                             onActivate={() => activateCopilot("inline")}
                             busy={checkoutBusy === "inline"}
                             subscribed={subscribed}
@@ -474,54 +518,35 @@ export default function FindJobs() {
               )}
             </div>
 
-            {/* Sticky Copilot banner (xl) */}
-            <div className="hidden xl:block">
-              <CopilotBanner
-                className="sticky top-24"
-                onActivate={() => activateCopilot("banner")}
-                busy={checkoutBusy === "banner"}
-                subscribed={subscribed}
-              />
-            </div>
           </div>
         </section>
       </main>
 
-      {/* ---------------- MOBILE FILTER DRAWER ---------------- */}
+      {/* Filters: native modal on every screen size */}
       {drawerOpen && (
-        <div className="fixed inset-0 z-[100] lg:hidden" role="dialog" aria-modal="true" aria-label="Filters">
-          <button
-            type="button"
-            aria-label="Close filters"
-            onClick={() => setDrawerOpen(false)}
-            className="absolute inset-0 bg-[#10162F]/50"
-          />
-          <div className="absolute inset-y-0 right-0 flex w-[90%] max-w-sm flex-col bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <h2 className={`${DISPLAY_FONT} text-lg font-bold`}>Filters</h2>
-              <button
-                type="button"
-                aria-label="Close filters"
-                onClick={() => setDrawerOpen(false)}
-                className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100"
-              >
-                <X size={19} />
-              </button>
+        <dialog
+          ref={dialogRef}
+          onCancel={(event) => { event.preventDefault(); setDrawerOpen(false); }}
+          aria-labelledby="filter-title"
+          className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-2xl overflow-hidden rounded-2xl bg-white p-0 text-[#10162F] shadow-2xl backdrop:bg-slate-900/50"
+        >
+          <div className="flex max-h-[90dvh] flex-col">
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div>
+                <h2 id="filter-title" className={`${DISPLAY_FONT} text-xl font-bold`}>Filter jobs</h2>
+                <p className="mt-1 text-xs text-slate-500">Choose the opportunities that suit you.</p>
+              </div>
+              <button type="button" aria-label="Close filters" onClick={() => setDrawerOpen(false)} className="rounded-xl bg-slate-100 p-2.5"><X size={20} /></button>
             </div>
-            <div className="flex-1 overflow-y-auto p-5">
+            <div className="min-h-0 flex-1 overflow-y-auto p-5">
               <FilterPanel {...panelProps} />
             </div>
-            <div className="border-t border-slate-200 p-4">
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                className="w-full rounded-xl bg-[#5145E5] px-4 py-3 text-sm font-extrabold text-white"
-              >
-                {loading ? "Updating…" : `Show ${count.toLocaleString()} ${count === 1 ? "job" : "jobs"}`}
-              </button>
+            <div className="flex shrink-0 gap-3 border-t border-slate-200 p-4">
+              <button type="button" onClick={resetDraft} className="flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold">Reset</button>
+              <button type="button" onClick={applyFilters} className="flex-[2] rounded-xl bg-[#5145E5] px-4 py-3 text-sm font-bold text-white">Apply filters</button>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
 
     </div>
@@ -534,7 +559,7 @@ export default function FindJobs() {
 /* ------------------------------------------------------------------ */
 
 function FilterPanel({
-  params, toggleInList, updateParams, salaryDraft, setSalaryDraft, commitSalary,
+  params, toggleInList, updateParams, salaryDraft, setSalaryDraft,
   signedIn, options, activeCount, onClear,
 }) {
   const highMatch = params.get("min_match") === "80";
@@ -574,7 +599,7 @@ function FilterPanel({
         </button>
         {!signedIn && (
           <p className="mt-2 text-xs leading-5 text-slate-500">
-            <Link to="/login" className="font-bold text-[#5145E5] hover:underline">Sign in</Link> and add your CV to see match scores.
+            <Link to="/signin" className="font-bold text-[#5145E5] hover:underline">Sign in</Link> and add your CV to see match scores.
           </p>
         )}
       </div>
@@ -596,8 +621,6 @@ function FilterPanel({
           step={SALARY.step}
           value={salaryDraft}
           onChange={(e) => setSalaryDraft(Number(e.target.value))}
-          onPointerUp={commitSalary}
-          onKeyUp={commitSalary}
           aria-label="Minimum annual salary"
           className="mt-3 w-full accent-[#5145E5]"
         />
@@ -645,7 +668,7 @@ function CheckGroup({ title, items, selected, onToggle }) {
   return (
     <fieldset>
       <legend className="text-sm font-bold">{title}</legend>
-      <div className="mt-2 space-y-0.5">
+      <div className="mt-2 grid grid-cols-1 gap-x-4 sm:grid-cols-2">
         {items.map((item) => (
           <CheckRow key={item.value} label={item.label} checked={selected.includes(item.value)} onChange={() => onToggle(item.value)} />
         ))}
