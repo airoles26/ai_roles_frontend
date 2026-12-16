@@ -118,7 +118,74 @@ function Description({ value }) {
 }
 
 function LoadingState() {
-  return <div className="min-h-screen bg-[#F8F9FE]"><div className="mx-auto max-w-7xl animate-pulse px-4 py-10 sm:px-6 lg:px-8"><div className="mb-7 h-4 w-32 rounded bg-indigo-100"/><div className="h-64 rounded-[28px] bg-indigo-100"/><div className="mt-8 grid gap-7 lg:grid-cols-[minmax(0,1fr)_330px]"><div className="space-y-5"><div className="grid grid-cols-2 gap-3 md:grid-cols-4">{[1,2,3,4].map(i=><div key={i} className="h-32 rounded-2xl bg-indigo-50"/>)}</div><div className="h-96 rounded-3xl bg-indigo-50"/></div><div className="h-80 rounded-3xl bg-indigo-50"/></div></div></div>;
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="relative flex min-h-[85vh] items-center justify-center overflow-hidden bg-[#F8F9FE] px-4"
+    >
+      {/* Background decorations */}
+      <div className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-[#5145E5]/[0.06] blur-[100px]" />
+
+      <div className="pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-[#14E0C8]/[0.08] blur-[100px]" />
+
+      <div className="relative flex w-full max-w-sm flex-col items-center text-center">
+
+        {/* Animated logo container */}
+        <div className="relative flex h-28 w-28 items-center justify-center">
+
+          {/* Outer loading ring */}
+          <div className="absolute inset-0 rounded-full border-[3px] border-[#5145E5]/10" />
+
+          <div className="absolute inset-0 animate-spin rounded-full border-[3px] border-transparent border-r-[#14E0C8] border-t-[#5145E5] motion-reduce:animate-none" />
+
+          {/* Logo */}
+          <div className="flex h-[86px] w-[86px] items-center justify-center rounded-full border border-indigo-50 bg-white shadow-xl shadow-[#5145E5]/10">
+            <img
+              src="/favicon.png"
+              alt="Quantahire"
+              className="h-12 w-12 object-contain"
+            />
+          </div>
+        </div>
+
+        {/* Brand name */}
+        <h2 className="mt-7 text-2xl font-extrabold tracking-tight text-[#18124A]">
+          Quanta<span className="text-[#5145E5]">hire</span>
+        </h2>
+
+        {/* Loading message */}
+        <p className="mt-5 text-base font-bold text-[#18124A]">
+          Loading job details
+        </p>
+
+        <p className="mt-2 max-w-xs text-sm leading-6 text-slate-500">
+          We're preparing everything you need to explore
+          your next career opportunity.
+        </p>
+
+        {/* Animated progress indicator */}
+        <div className="mt-7 h-1.5 w-48 overflow-hidden rounded-full bg-[#5145E5]/10">
+          <div className="h-full w-2/3 animate-pulse rounded-full bg-gradient-to-r from-[#5145E5] via-[#796DF2] to-[#14E0C8] motion-reduce:animate-none" />
+        </div>
+
+        {/* Animated loading dots */}
+        <div className="mt-5 flex items-center gap-1.5">
+          {[0, 150, 300].map((delay) => (
+            <span
+              key={delay}
+              style={{ animationDelay: `${delay}ms` }}
+              className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#5145E5] motion-reduce:animate-none"
+            />
+          ))}
+        </div>
+
+        <p className="mt-10 text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-400">
+          Discover. Match. Apply.
+        </p>
+      </div>
+    </div>
+  );
 }
 
 export default function FindJobDetails() {

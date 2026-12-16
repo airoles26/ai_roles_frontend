@@ -77,7 +77,76 @@ export default function WorkerDashboard() {
 
   useEffect(() => { load(); }, [load]);
 
-  if (loading && !data) return <div className="flex min-h-[65vh] items-center justify-center gap-3 px-4 text-center text-sm text-[#5145E5]"><LoaderCircle className="shrink-0 animate-spin" />Loading your dashboard...</div>;
+  if (loading && !data) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="relative flex min-h-[65vh] items-center justify-center overflow-hidden px-4 py-10"
+    >
+      {/* Background glow */}
+      <div className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#5145E5]/[0.05] blur-[90px]" />
+
+      <div className="relative flex w-full max-w-sm flex-col items-center text-center">
+
+        {/* Animated logo container */}
+        <div className="relative flex h-24 w-24 items-center justify-center">
+
+          {/* Outer ring */}
+          <div className="absolute inset-0 rounded-full border-[3px] border-[#5145E5]/10" />
+
+          {/* Animated spinning ring */}
+          <div className="absolute inset-0 animate-spin rounded-full border-[3px] border-transparent border-r-[#14E0C8] border-t-[#5145E5] motion-reduce:animate-none" />
+
+          {/* Quantahire logo */}
+          <div className="flex h-[74px] w-[74px] items-center justify-center rounded-full border border-indigo-50 bg-white shadow-lg shadow-[#5145E5]/10">
+            <img
+              src="/favicon.png"
+              alt="Quantahire logo"
+              className="h-10 w-10 object-contain"
+            />
+          </div>
+        </div>
+
+        {/* Brand name */}
+        <h2 className="mt-5 text-2xl font-extrabold tracking-tight text-[#18124A]">
+          Quanta<span className="text-[#5145E5]">hire</span>
+        </h2>
+
+        {/* Loading message */}
+        <h3 className="mt-5 text-base font-bold text-[#18124A]">
+          Loading your dashboard
+        </h3>
+
+        <p className="mt-2 max-w-xs text-sm leading-6 text-slate-500">
+          We're preparing your personalized dashboard
+          and bringing your latest insights together.
+        </p>
+
+        {/* Animated progress indicator */}
+        <div className="mt-6 h-1.5 w-48 overflow-hidden rounded-full bg-[#5145E5]/10">
+          <div className="h-full w-2/3 animate-pulse rounded-full bg-gradient-to-r from-[#5145E5] via-[#796DF2] to-[#14E0C8] motion-reduce:animate-none" />
+        </div>
+
+        {/* Animated loading dots */}
+        <div className="mt-5 flex items-center gap-1.5">
+          {[0, 150, 300].map((delay) => (
+            <span
+              key={delay}
+              style={{ animationDelay: `${delay}ms` }}
+              className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#5145E5] motion-reduce:animate-none"
+            />
+          ))}
+        </div>
+
+        {/* Brand tagline */}
+        <p className="mt-8 text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-400">
+          Discover. Match. Apply.
+        </p>
+      </div>
+    </div>
+  );
+}
   if (error && !data) return <div className="mx-auto max-w-xl px-5 py-20 text-center"><h2 className="text-xl font-bold text-[#18124A]">Dashboard unavailable</h2><p className="mt-3 text-slate-500">{error}</p><button onClick={error.includes('sign in') ? () => navigate('/signin') : load} className="mt-5 rounded-xl bg-[#5145E5] px-5 py-3 font-bold text-white">{error.includes('sign in') ? 'Sign in' : 'Try again'}</button></div>;
 
   const user = data?.user || {};
